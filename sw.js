@@ -1,7 +1,7 @@
 // LIFT service worker: the app opens and logs with no signal.
 // App files: cache first (a new build replaces the cache). Fonts and the Supabase library: cached as used.
 // Supabase API calls are never cached: they always go to the network (sync handles offline).
-const CACHE = 'lift-202611282156';
+const CACHE = 'lift-202611282200';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const RUNTIME_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 

@@ -409,7 +409,7 @@ code.invite { font-size: 13px; background: var(--raise); padding: 6px 8px; borde
 </div>
 <script>window.LIFT_TARGET = 'web';</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=202611282156"></script>
+<script src="config.js?v=202611282200"></script>
 <script>
 /* LIFT scoring core, v1.0.0
  * Pure functions only: no DOM, no storage, no clock unless passed in.
@@ -1367,7 +1367,12 @@ window.LIFT_TH = {
   "{r}× bodyweight": "{r}× น้ำหนักตัว",
   "{who}: {n} sets, {w} {u}": "{who}: {n} เซ็ต, {w} {u}",
   "{w} off {name}’s {lift} record.": "ห่างจากสถิติ{lift}ของ {name} อยู่ {w}",
-  "{w} {u} over your best.": "มากกว่าสถิติเดิม {w} {u}"
+  "{w} {u} over your best.": "มากกว่าสถิติเดิม {w} {u}",
+  "Install LIFT": "ติดตั้ง LIFT",
+  "Install": "ติดตั้ง",
+  "Not now": "ไว้ทีหลัง",
+  "It opens full screen from your home screen and works without signal.": "เปิดเต็มจอจากหน้าโฮม และใช้ได้แม้ไม่มีสัญญาณ",
+  "In Safari, tap the Share button, then “Add to Home Screen”. LIFT then opens full screen and works without signal.": "ใน Safari แตะปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม” LIFT จะเปิดเต็มจอและใช้ได้แม้ไม่มีสัญญาณ"
 };
 
 /* Exercise and lift-family names as said in Thai gyms. */
@@ -2261,7 +2266,7 @@ async function afterSignIn() {
       if (error) SB.error = /full/.test(error.message) ? t('That crew is full (20 people).') : /not found/.test(error.message) ? t('That invite link doesn’t work any more. Ask for a new one.') : t('Couldn’t join that crew. Try again.');
       else P.crewId = data.id;
       SB.pendingJoin = null;
-      try { history.replaceState(null, '', location.pathname); } catch (e) { }
+      try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { } // drop #join=… so a reload doesn't rejoin
     }
     await loadCrews();
   } finally { SB.busy = false; }
@@ -2827,6 +2832,7 @@ function viewCrew() {
   const dv = derive();
   const out = [];
   const b = modeBanner(); if (b) out.push(b);
+  const ih = installHint(); if (ih) out.push(ih);
   const bs = bestSpotCard(); if (bs) out.push(bs);
   if (MODE === 'live' && LIVE.ready && Object.keys(D.members).length <= 1) out.push(inviteCard());
   const tk = todayKeys();
@@ -2869,6 +2875,19 @@ function viewCrew() {
 
   out.push(chatSection());
   return out;
+}
+/* Install: iPhone has no install prompt, so say how; Android Chrome offers its own. */
+let INSTALL_EVENT = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EVENT = e; scheduleRender(); });
+function isStandalone() { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+function isIOS() { const ua = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); }
+function installHint() {
+  if (LIFT_TARGET !== 'web' || isStandalone() || P.installHint === 'done') return null;
+  const dismiss = h('button', { type: 'button', class: 'btn sm ghost', onclick: () => setP('installHint', 'done') }, t('Not now'));
+  if (INSTALL_EVENT) return h('div', { class: 'card' }, h('h3', null, t('Install LIFT')), h('p', { class: 'small muted' }, t('It opens full screen from your home screen and works without signal.')),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn primary', onclick: async () => { const ev = INSTALL_EVENT; INSTALL_EVENT = null; ev.prompt(); try { await ev.userChoice; } catch (e) { } setP('installHint', 'done'); } }, t('Install')), dismiss));
+  if (isIOS()) return h('div', { class: 'card' }, h('h3', null, t('Install LIFT')), h('p', { class: 'small' }, t('In Safari, tap the Share button, then “Add to Home Screen”. LIFT then opens full screen and works without signal.')), h('div', { class: 'row' }, dismiss));
+  return null;
 }
 function inviteCard() {
   if (LIVE.backend === 'supabase') {
